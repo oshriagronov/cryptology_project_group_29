@@ -1,0 +1,13 @@
+# Operating system metadata
+.DS_Store
+Thumbs.db
+
+# Editor-local files
+*.swp
+*.swo
+
+# Local environment and secret material
+.env
+.env.*
+!.env.example
+/.secrets/
