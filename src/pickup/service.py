@@ -1,24 +1,45 @@
-"""Issuing pickups. Runs in the locker app, which owns the database."""
+"""Issuing and redeeming pickups. Runs in the locker app, which owns the database."""
 
 import os
 import time
 from collections.abc import Callable
+from enum import Enum
 
 from . import hotp, store
-from .store import PickupError, PickupOrder, PickupStore
+from .store import PickupError, PickupOrder, PickupStore, State
 
 DEFAULT_VALIDITY_SECONDS = 24 * 60 * 60
+DEFAULT_MAX_ATTEMPTS = 5
 
 
 def _unix_time() -> int:
     return int(time.time())
 
 
+class Result(Enum):
+    """Outcome of a redemption. Only ACCEPTED allows opening."""
+
+    ACCEPTED = "accepted"
+    UNKNOWN_ORDER = "unknown order"  # or it belongs to another customer or locker
+    ALREADY_CONSUMED = "already consumed"
+    LOCKED = "locked"
+    EXPIRED = "expired"
+    WRONG_PIN = "wrong pin"
+
+
 class PickupService:
-    def __init__(self, path: str | os.PathLike, clock: Callable[[], int] = _unix_time):
+    def __init__(
+        self,
+        path: str | os.PathLike,
+        clock: Callable[[], int] = _unix_time,
+        max_attempts: int = DEFAULT_MAX_ATTEMPTS,
+    ):
         """Open or create the database. `clock` returns Unix seconds."""
+        if type(max_attempts) is not int or max_attempts < 1:
+            raise ValueError("max_attempts must be a positive integer")
         self._store = PickupStore(path)
         self._clock = clock
+        self._max_attempts = max_attempts
 
     def issue_pickup(
         self,
@@ -54,3 +75,31 @@ class PickupService:
     def get_order(self, order_id: str) -> PickupOrder | None:
         with self._store.transaction() as db:
             return store.find(db, order_id)
+
+    def validate_and_consume(
+        self, order_id: str, customer_id: str, locker_id: str, pin: str, seed: bytes
+    ) -> Result:
+        """Check a PIN and use it up. ACCEPTED is returned at most once per order.
+
+        The caller must first check the session and the courier signature.
+        """
+        with self._store.transaction() as db:
+            order = store.find(db, order_id)
+            if order is None or (order.customer_id, order.locker_id) != (customer_id, locker_id):
+                return Result.UNKNOWN_ORDER
+            if order.state is State.CONSUMED:
+                return Result.ALREADY_CONSUMED
+            if order.state is State.LOCKED:
+                return Result.LOCKED
+            if self._clock() >= order.expires_at:
+                return Result.EXPIRED
+            if hotp.verify(seed, order.counter, pin):
+                store.update(db, order_id, State.CONSUMED, order.failed_attempts)
+                result = Result.ACCEPTED
+            else:
+                failures = order.failed_attempts + 1
+                locked = failures >= self._max_attempts
+                store.update(db, order_id, State.LOCKED if locked else State.UNUSED, failures)
+                result = Result.LOCKED if locked else Result.WRONG_PIN
+        # Only here, after the commit, may the caller learn the result.
+        return result

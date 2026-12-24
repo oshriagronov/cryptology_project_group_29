@@ -73,8 +73,10 @@ class PickupStore:
 
 def next_counter(db: sqlite3.Connection, customer_id: str, locker_id: str) -> int:
     """Return the first counter not yet used. Orders are never deleted, so it is new."""
-    query = "SELECT COALESCE(MAX(counter) + 1, 0) FROM orders WHERE customer_id = ? AND locker_id = ?"
-    return db.execute(query, (customer_id, locker_id)).fetchone()[0]
+    return db.execute(
+        "SELECT COALESCE(MAX(counter) + 1, 0) FROM orders WHERE customer_id = ? AND locker_id = ?",
+        (customer_id, locker_id),
+    ).fetchone()[0]
 
 
 def insert(db: sqlite3.Connection, order: PickupOrder) -> None:
@@ -85,3 +87,10 @@ def insert(db: sqlite3.Connection, order: PickupOrder) -> None:
 def find(db: sqlite3.Connection, order_id: str) -> PickupOrder | None:
     row = db.execute("SELECT * FROM orders WHERE order_id = ?", (order_id,)).fetchone()
     return PickupOrder(*row[:-1], state=State(row[-1])) if row else None
+
+
+def update(db: sqlite3.Connection, order_id: str, state: State, failed_attempts: int) -> None:
+    db.execute(
+        "UPDATE orders SET state = ?, failed_attempts = ? WHERE order_id = ?",
+        (state.value, failed_attempts, order_id),
+    )
