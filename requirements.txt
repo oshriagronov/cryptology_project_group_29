@@ -1,0 +1,5 @@
+# Runtime
+liboqs-python==0.17.0
+
+# Tests
+pytest==9.2.0
