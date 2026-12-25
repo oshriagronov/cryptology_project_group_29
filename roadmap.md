@@ -151,10 +151,10 @@ Branch: feature/symmetric-channel
 
 Branch: feature/kem-pickup
 
-- [ ] D-01: Study ML-KEM-512 (FIPS 203), encapsulation/decapsulation, key sizes and the shared-secret model.
-- [ ] D-02: Select a library with actual ML-KEM-512 support (do not silently substitute a different legacy Kyber variant). Record version and parameter sizes.
-- [ ] D-03: Implement generateKeyPair, encapsulate and decapsulate; define how the locker retains its private key and the phone pins its public key. Supply Oshri with interface fixtures.
-- [ ] D-04: Test matching shared secrets, fresh encapsulations, incorrect keys and malformed/altered ciphertext. A changed ML-KEM ciphertext may yield a different secret rather than an error; Finished must detect mismatched keys during integration.
+- [x] D-01: Study ML-KEM-512 (FIPS 203), encapsulation/decapsulation, key sizes and the shared-secret model.
+- [x] D-02: Select a library with actual ML-KEM-512 support (do not silently substitute a different legacy Kyber variant). Record version and parameter sizes.
+- [x] D-03: Implement generateKeyPair, encapsulate and decapsulate; define how the locker retains its private key and the phone pins its public key. Supply Oshri with interface fixtures.
+- [x] D-04: Test matching shared secrets, fresh encapsulations, incorrect keys and malformed/altered ciphertext. A changed ML-KEM ciphertext may yield a different secret rather than an error; Finished must detect mismatched keys during integration.
 - [ ] D-05: Study and implement or integrate HOTP as specified by RFC 4226 (counter-based HMAC-SHA-1, separate provisioned seed, PIN string retaining leading zeros). Validate against RFC test vectors.
 - [ ] D-06: Implement pickup issuance and persisted state: order identity, customer/locker binding, PIN reference/counter, expiry and unused/consumed state. Use an injectable clock for tests.
 - [ ] D-07: Implement time-limited, single-use PIN validation, failed-attempt limits and atomic consumption before opening. Ensure two concurrent requests cannot both succeed.
