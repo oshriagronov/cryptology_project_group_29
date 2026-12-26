@@ -29,17 +29,34 @@ Requirements and constraints:
 
 ## 2. Milestone 0 — Shared Setup and Contracts
 
-Complete this short milestone together before independent implementation.
+[Setup and test evidence](docs/test-results/setup.md) · [Shared protocol](docs/protocol.md)
 
-- [ ] G-01: Choose the language, runtime, build/test tools and repository structure. Verify compatible implementations of all three required algorithms before committing to the stack.
-- [ ] G-02: Define module interfaces, common types, error behavior, deterministic serialization and message framing. Record decisions in docs/protocol.md.
-- [ ] G-03: Agree on key sizes, key provisioning, session key derivation and direction-specific encryption/MAC keys, IV rules, authenticated record format, and replay state.
-- [ ] G-04: Agree on the pickup order fields, trusted customer/courier verification keys, trusted pinned locker ML-KEM public key, PIN provisioning mechanism, validity interval and persistent usage state.
-- [ ] G-05: Create shared interfaces, fake providers and deterministic test-only fixtures. Never use test providers or fixture keys in normal execution.
-- [ ] G-06: Set up separate Git branches and a common test command. Agree that changing a shared interface requires team review.
-- [ ] G-07: Confirm the interpretation of mutual authentication with the lecturer if needed. The specific topic signs the customer transcript and uses a pinned locker KEM key and Finished to authenticate the locker, while general requirements mention signatures for party authentication.
+G-07 was confirmed by the lecturer as reported by Oshri. The customer signs
+and the locker proves possession of the pinned KEM private key through Finished.
 
-### Proposed repository structure (adapt to the selected language)
+- [x] G-01: Choose the language, runtime, build/test tools and repository structure. Verify compatible implementations of all three required algorithms before committing to the stack.
+- [x] G-02: Define module interfaces, common types, error behavior, deterministic serialization and message framing. Record decisions in docs/protocol.md.
+- [x] G-03: Agree on key sizes, key provisioning, session key derivation and direction-specific encryption/MAC keys, IV rules, authenticated record format, and replay state.
+- [x] G-04: Agree on the pickup order fields, trusted customer/courier verification keys, trusted pinned locker ML-KEM public key, PIN provisioning mechanism, validity interval and persistent usage state.
+- [x] G-05: Create shared interfaces, fake providers and deterministic test-only fixtures. Never use test providers or fixture keys in normal execution.
+- [x] G-06: Use one branch per task, the common test command and direct merges to main. Each owner resolves conflicts and reruns tests before merging.
+- [x] G-07: Confirm the interpretation of mutual authentication with the lecturer if needed. The specific topic signs the customer transcript and uses a pinned locker KEM key and Finished to authenticate the locker, while general requirements mention signatures for party authentication.
+
+### Git workflow (G-06)
+
+1. Start each task from an up-to-date `main`. Use one branch per task, such as
+   `feature/o-03-elgamal` or `feature/m-03-noekeon-ofb`. The initial shared
+   setup uses `setup/milestone-0`. Existing work may finish on its current branch.
+2. Before merging, bring the latest `origin/main` into the task branch. The task
+   owner resolves conflicts there, preserves teammates' changes, checks the diff
+   and runs the [full test suite](README.md#development-setup).
+3. Merge the tested task directly into an up-to-date `main` with a fast-forward
+   merge. No pull request is required. If `main` advances, repeat step 2 against
+   the new tip before retrying. Never force-push shared history.
+4. Agree on shared interface changes with affected owners before editing.
+   Record the agreement in the protocol and update the contract tests together.
+
+### Python repository structure
 
 ```
 roadmap.md
@@ -63,24 +80,12 @@ tests/
   integration/
 ```
 
-### Proposed interfaces
+### Shared interfaces
 
-Finalize concrete types, byte encodings and error behavior during Milestone 0.
-
-| Interface | Operations and outputs |
-|---|---|
-| KEM | generateKeyPair() -> public/private key; encapsulate(publicKey) -> ciphertext/shared secret; decapsulate(privateKey, ciphertext) -> shared secret |
-| Signature | generateKeyPair(); sign(privateKey, messageBytes) -> signature; verify(publicKey, messageBytes, signature) -> valid/invalid |
-| Handshake | establishSession(role, transport, trustedKeys, kemProvider, signatureProvider) -> confirmed session or failure |
-| Secure channel | seal(session, plaintext) -> authenticated record; open(session, record) -> verified plaintext or failure |
-| HOTP | generate(seed, counter) -> PIN string; verify(seed, counter, pin) -> valid/invalid |
-| Pickup | issuePickup(order); validateAndConsume(order, courierSignature, pin, sessionContext, time) -> decision |
-
-Agree on:
-- Handshake data: message type, version, identities/key IDs, Na, Nb, KEM ciphertext, signature, Finished tag.
-- Session context: session ID, directional encryption and authentication keys, separate Finished keys, sequence state.
-- Record data: version, session ID, direction, sequence number, IV, ciphertext, MAC.
-- Pickup order: order ID, customer ID, locker ID, parcel ID, issue/expiry time, PIN reference/counter. Courier signs canonical order bytes. Never include a plaintext PIN or seed in exposed order metadata.
+The [protocol](docs/protocol.md) defines the byte layout, error behavior and
+state transitions. The [Python contracts](src/contracts/__init__.py) define
+the module APIs. Use [the test fixtures](tests/contracts/conftest.py) for
+independent development.
 
 ## 3. Required Protocol Flow
 
@@ -99,7 +104,7 @@ sequenceDiagram
     P->>L: HMAC Finished
     L->>P: HMAC Finished
     Note over P,L: Secure channel established
-    P->>L: Protected PIN and signed courier pickup order
+    P->>L: Protected order ID, courier signature and PIN
     Note over L: Verify record and order, validate and consume PIN
     L->>P: Protected pickup result
 ```
@@ -110,7 +115,7 @@ The customer's signature binds the preceding messages and its KEM ciphertext (Nb
 
 ### Track A — Oshri: Handshake & Digital Signatures
 
-Branch: feature/handshake-signatures
+Example task branch: `feature/o-03-elgamal`
 
 - [ ] O-01: Study and document the required handshake and ElGamal signature scheme.
 - [ ] O-02: Select a suitable ElGamal signature implementation or documented educational implementation. Verify parameters, secure signing randomness, and supported key sizes.
@@ -130,7 +135,7 @@ Branch: feature/handshake-signatures
 
 ### Track B — Matan: Symmetric Encryption & Secure Records
 
-Branch: feature/symmetric-channel
+Example task branch: `feature/m-03-noekeon-ofb`
 
 - [ ] M-01: Study Noekeon and OFB mode; document the selected cipher variant, block/key/IV sizes and limitations.
 - [ ] M-02: Select a compatible library or reference implementation; record source/version/license and validate against known-answer vectors.
@@ -149,7 +154,7 @@ Branch: feature/symmetric-channel
 
 ### Track C — Din: Post-Quantum KEM & PIN Authorization
 
-Branch: feature/kem-pickup
+Example task branch: `feature/d-08-locker-authorization`
 
 - [x] D-01: Study ML-KEM-512 (FIPS 203), encapsulation/decapsulation, key sizes and the shared-secret model.
 - [x] D-02: Select a library with actual ML-KEM-512 support (do not silently substitute a different legacy Kyber variant). Record version and parameter sizes.
@@ -176,9 +181,9 @@ Branch: feature/kem-pickup
 | All | Shared schemas, encoding, key sizes, interfaces and test fixtures agreed |
 
 - [ ] G-08: Every owner runs their unit and contract tests; records commands/results and remaining limitations.
-- [ ] G-09: Each branch receives a teammate's review. Changes to common contracts are approved by all affected owners.
+- [ ] G-09: Each owner checks the final diff and confirms agreement from all affected owners for shared contract changes.
 - [ ] G-10: Verify that production paths cannot use mock providers or test keys. Review handling of errors, secrets and sensitive logging.
-- [ ] G-11: Merge independent modules into the integration branch using small reviewed PRs.
+- [ ] G-11: Verify that all three tracks are merged into main and the combined suite passes on the same commit.
 
 ## 6. Milestone 3 — Joint Integration (Next Phase)
 
@@ -194,9 +199,9 @@ Integrate a minimal vertical slice early and periodically rather than postponing
 ## 7. AI-Assisted Development Workflow
 
 1. Give each AI agent this roadmap, docs/protocol.md, its owned module, relevant contracts and test fixtures.
-2. Assign one task ID or a small coherent set per prompt. Use the corresponding Git branch.
+2. Assign one task ID per prompt and use its own branch from the latest main.
 3. Build against interfaces and mocks; never wait for another module's implementation.
-4. Do not alter another member's module or a shared contract without review. Flag disagreements instead of guessing.
+4. Obtain affected owners’ agreement before changing their modules or shared contracts. Flag disagreements instead of guessing.
 5. Do not substitute required algorithms, skip validation, hardcode secrets or weaken cryptography to pass tests. Use secure randomness in normal execution; mocks/fixtures are test-only.
 6. Ask AI to explain its implementation, identify assumptions, cite standard vectors or library documentation, and implement meaningful negative tests.
 7. Run tests, manually review results, commit small changes with task IDs, and mark tasks complete only when verified.

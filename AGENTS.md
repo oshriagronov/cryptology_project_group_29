@@ -28,12 +28,26 @@ ML-KEM-512 is the only key establishment mechanism. Do not add classical or hybr
 
 ## Ownership and Parallel Development
 
-| Owner | Modules | Branch | Roadmap tasks |
-|---|---|---|---|
-| Oshri | `src/handshake/`, `src/signatures/` | `feature/handshake-signatures` | O-01 onward |
-| Matan | `src/secure_channel/` | `feature/symmetric-channel` | M-01 onward |
-| Din | `src/kem/`, `src/pickup/` | `feature/kem-pickup` | D-01 onward |
-| All | Shared contracts, application wiring, integration tests | Team-approved branch | G- and I-series |
+| Owner | Modules | Roadmap tasks |
+|---|---|---|
+| Oshri | `src/handshake/`, `src/signatures/` | O-01 onward |
+| Matan | `src/secure_channel/` | M-01 onward |
+| Din | `src/kem/`, `src/pickup/` | D-01 onward |
+| All | Shared contracts, application wiring, integration tests | G- and I-series |
+
+Follow [the G-06 workflow](roadmap.md#git-workflow-g-06). Use one branch per
+task from the latest `main`, named `feature/<lowercase-task-id>-<description>`
+(for example, `feature/o-03-elgamal`). The shared setup uses `setup/milestone-0`.
+Existing work can finish on its current branch.
+
+- Merge directly into `main` without requiring a pull request. The task owner
+  brings the latest `origin/main` into the task branch, resolves conflicts there
+  and verifies both sides' intended behavior. Ask affected owners about ambiguous
+  conflicts involving their modules or shared contracts.
+- Inspect the combined diff and run the [common test command](README.md#development-setup)
+  after resolving conflicts and before merging. Merge with `git merge --ff-only <task-branch>`
+  on up-to-date `main`. If main advances, sync the task branch again, resolve any
+  new conflicts and rerun tests. Never force-push main.
 
 Paths are the proposed structure in the roadmap; follow the actual agreed repository structure if it differs.
 
