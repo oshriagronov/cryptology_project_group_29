@@ -117,7 +117,7 @@ The customer's signature binds the preceding messages and its KEM ciphertext (Nb
 
 Example task branch: `feature/o-03-elgamal`
 
-- [ ] O-01: Study and document the required handshake and ElGamal signature scheme.
+- [x] O-01: Study and document the required [handshake and ElGamal signature scheme](docs/algorithms/handshake-elgamal.md).
 - [ ] O-02: Select a suitable ElGamal signature implementation or documented educational implementation. Verify parameters, secure signing randomness, and supported key sizes.
 - [ ] O-03: Implement key generation, signing and signature verification using the agreed adapter.
 - [ ] O-04: Implement canonical handshake message serialization, fresh secure nonces (Na/Nb), transcript tracking and a strict handshake state machine.
