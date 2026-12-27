@@ -17,15 +17,18 @@ def save_private_key(path: str | os.PathLike, private_key: bytes) -> None:
 
 
 def load_private_key(path: str | os.PathLike) -> bytes:
+    """Raise KemError if the file has the wrong size, FileNotFoundError if it is missing."""
     return _read(path, "private key file", PRIVATE_KEY_BYTES)
 
 
 def save_public_key(path: str | os.PathLike, public_key: bytes) -> None:
+    """Write the public key for provisioning the phone. Raise FileExistsError if it exists."""
     check_bytes("public key", public_key, PUBLIC_KEY_BYTES)
     _write_new(path, public_key, 0o644)
 
 
 def load_public_key(path: str | os.PathLike) -> bytes:
+    """Return the pinned key. Raises like load_private_key."""
     return _read(path, "public key file", PUBLIC_KEY_BYTES)
 
 

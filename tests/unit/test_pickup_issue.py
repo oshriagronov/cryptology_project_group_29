@@ -125,7 +125,7 @@ def test_id_of_exactly_255_bytes_is_issued_and_can_be_encoded(service, field, va
     assert encode_id(getattr(order, field)) == b"\xff" + value.encode()
 
 
-@pytest.mark.parametrize("validity", [0, -1, 1.5, True, None])
+@pytest.mark.parametrize("validity", [0, -1, 1.5, True, None, 2**63, 2**64])
 def test_malformed_validity_is_refused(service, validity):
     with pytest.raises(PickupError):
         issue(service, validity_seconds=validity)
@@ -136,3 +136,17 @@ def test_bad_seed_saves_nothing(service):
         service.issue_pickup("order-1", "alice", "locker-1", "parcel-1", b"short")
     assert service.get_order("order-1") is None
     assert issue(service)[0].counter == 0
+
+
+@pytest.mark.parametrize("now", [NOW + 0.5, -1, None])
+def test_clock_that_gives_an_unsignable_time_is_refused_and_saves_nothing(path, now):
+    # The courier signs issued_at as an unsigned integer, so time.time itself is not a valid clock.
+    service = PickupService(path, clock=lambda: now)
+    with pytest.raises(PickupError):
+        issue(service)
+    assert service.get_order("order-1") is None
+
+
+def test_latest_expiry_that_can_be_stored_is_issued(service):
+    order, _ = issue(service, validity_seconds=2**63 - 1 - NOW)
+    assert service.get_order("order-1") == order

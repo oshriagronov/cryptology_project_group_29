@@ -2,6 +2,8 @@
 
 Branch `feature/locker-authorization`, from `main`. New file `src/pickup/authorization.py`, locker app only. Standard library only, no networking.
 
+Status: implemented. See [the notes](../algorithms/hotp.md#locker-authorization-locker-app).
+
 Goal: one function decides whether the locker opens. Any failed check or error means it stays closed.
 
 ## Step 0: Prerequisite
@@ -14,12 +16,12 @@ Goal: one function decides whether the locker opens. Any failed check or error m
   - `verify_courier(message, signature) -> bool`: Oshri's verifier, already holding the trusted courier public key.
   - `seed_for(customer_id) -> bytes`: the HOTP seed for that customer at this locker.
   - `open_door(order_id)`: the simulated lock.
-- `session` needs only `confirmed` (Finished verified) and `customer_id` (proven in the handshake).
+- `session` is the shared `ConfirmedSession`. It exists only after Finished is verified and carries the role, locker ID and `customer_id` proven in the handshake.
 - No default fakes in `src/`: a missing dependency is an error, never a silent pass.
 
 ## Step 2: `authorize(session, order_id, signature, pin) -> Decision`
 Checks run in this order:
-1. Session is confirmed.
+1. Session is a `ConfirmedSession`, in the locker role, for this locker.
 2. Order exists and belongs to the session's customer and this locker.
 3. Courier signature is valid over the locker's own saved copy of the order, so altered order fields cannot pass.
 4. `validate_and_consume`: consumed, locked, expired, PIN.
@@ -39,9 +41,9 @@ Checks run in this order:
 - Run the full suite, extend `docs/algorithms/hotp.md` (API, flow, black-box notes), tick D-08. Push and PR only when you say so.
 
 ## Out of scope
-- Real signatures and channel (I-03), UDP and message formats (I-04), the remaining D-09 tests and D-10 docs.
+- Real signatures and channel (I-03), the CLI apps and message parsing (I-04), D-09 and D-10, which were finished afterwards on the same branch.
 
 ## Decisions
-- Agreed by Dean: the phone sends only order ID, signature and PIN, because the locker already has the saved order. This differs from the roadmap, so Oshri and Matan still need to agree; I'll note it in the PR.
+- Agreed by Dean: the phone sends only order ID, signature and PIN, because the locker already has the saved order. Now part of [the shared protocol](../protocol.md#pickup-and-persistence).
 - Agreed by Dean: the courier signs after the order is issued, so the signature covers the counter and expiry.
 - Decided: no D-08 code until PR #3 is merged.

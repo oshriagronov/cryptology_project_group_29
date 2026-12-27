@@ -124,6 +124,13 @@ def test_attempt_limit_can_be_changed(path, clock, pin):
     assert redeem(strict, WRONG_PIN) is Result.LOCKED
 
 
+def test_lower_attempt_limit_after_restart_applies_to_earlier_failures(service, path, clock, pin):
+    for _ in range(3):
+        redeem(service, WRONG_PIN)
+    strict = PickupService(path, clock, max_attempts=3)
+    assert redeem(strict, pin) is Result.LOCKED
+
+
 @pytest.mark.parametrize("limit", [0, -1, 1.5, True, None])
 def test_malformed_attempt_limit_is_refused(path, limit):
     with pytest.raises(ValueError):
