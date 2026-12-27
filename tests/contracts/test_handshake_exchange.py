@@ -12,6 +12,7 @@ import signatures
 from contracts import Kind, ProtocolError, Role, TrustStore, frame
 from handshake import CustomerAuth, Hello, LockerNonce
 from handshake.exchange import exchange
+from handshake.keys import derive_keys
 from handshake.messages import encode
 
 
@@ -43,6 +44,15 @@ def test_exchange_over_duplex_stream(real_signature, trust, fake_kem, fake_signa
     assert client.nonce == peer.nonce
     assert client.secret == peer.secret == b"K" * 32
     assert client.state.transcript_hash == peer.state.transcript_hash
+    customer = derive_keys(client)
+    locker_keys = derive_keys(peer)
+    assert customer.session_id == locker_keys.session_id
+    assert customer.outbound == locker_keys.inbound
+    assert customer.inbound == locker_keys.outbound
+    assert customer.outbound_finished == locker_keys.inbound_finished
+    assert customer.inbound_finished == locker_keys.outbound_finished
+    mismatch = derive_keys(replace(peer, secret=bytes(32)))
+    assert customer.outbound_finished != mismatch.inbound_finished
     assert not client.state.complete and not peer.state.complete
     assert repr(client.secret) not in repr(client)
 

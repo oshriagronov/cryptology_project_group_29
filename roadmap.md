@@ -122,7 +122,7 @@ Example task branch: `feature/o-03-elgamal`
 - [x] O-03: Implement key generation, signing and signature verification using the agreed adapter. [Implementation and test results](docs/algorithms/elgamal.md)
 - [x] O-04: Implement canonical handshake message serialization, fresh secure nonces (Na/Nb), transcript tracking and a strict handshake state machine. [Walkthrough and test results](docs/algorithms/handshake-state.md)
 - [x] O-05: Implement the customer and locker handshake steps, calling the KEM interface through a mock ML-KEM provider initially. Locker verifies the customer signature before decapsulation. [Exchange and test results](docs/algorithms/handshake-exchange.md)
-- [ ] O-06: Implement HKDF-SHA-256; derive separately labeled directional encryption, MAC and Finished keys. Test complementary key agreement between both peers.
+- [x] O-06: Implement HKDF-SHA-256; derive separately labeled directional encryption, MAC and Finished keys. Test complementary key agreement between both peers. [Key schedule and test results](docs/algorithms/handshake-keys.md)
 - [ ] O-07: Implement HMAC Finished verification, key confirmation and failure handling. Reject application traffic before handshake completion.
 - [ ] O-08: Implement courier order signing and verification using separate courier signing keys and trusted public keys. Provide Din with canonical order fixtures and a test signature verifier.
 - [ ] O-09: Implement handshake replay protection and reject malformed, reordered or unexpected handshake messages.
