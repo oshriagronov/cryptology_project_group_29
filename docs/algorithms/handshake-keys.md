@@ -17,8 +17,8 @@ they send in opposite directions.
    mapping. Labels keep the public ID and each key purpose distinct.
 
 The result is pending. A peer can derive keys even when its secret differs
-from the other peer's. O-07 must check Finished before releasing traffic
-keys to the application and discard the secret and Finished keys afterward.
+from the other peer's. [O-07](handshake-finished.md) checks Finished before
+releasing traffic keys to the application.
 
 The implementation uses CPython 3.12.16 [hmac.digest](https://docs.python.org/3.12/library/hmac.html#hmac.digest)
 under the [PSF license](https://docs.python.org/3.12/license.html).
