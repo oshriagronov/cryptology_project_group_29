@@ -12,8 +12,9 @@ providers. The phone supplies its customer ID. The locker passes `None`.
    private key. H includes the frame header. C is raw. The phone sends A
    containing C and the 512-byte signature.
 3. The locker checks its own ID and looks up the customer's 256-byte verification
-   key locally. It verifies the signature while A is pending. Only then does it
-   decapsulate C with its 1,632-byte private key and send B with fresh Nb.
+   key locally. It verifies the signature while A is pending, then
+   [reserves the customer ID and Na](handshake-replay.md). After the commit,
+   it decapsulates C with its 1,632-byte private key and sends B with fresh Nb.
    Both nonces are 32 bytes. B comes too late for the customer signature,
    so Finished must bind it through the transcript hash.
 
@@ -21,7 +22,6 @@ Each peer keeps a connection-local `PendingExchange` with H, B, Z and the
 [state machine](handshake-state.md) holding the framed transcript. O-06 uses
 Na, Nb, Z and SHA-256(H || A || B) for key derivation. The phone still needs
 the locker Finished in O-07 to prove possession of the pinned key's counterpart.
-O-09 must reserve the verified customer ID and Na across connections before B.
 Application traffic stays blocked until confirmation. On failure the exchange
 aborts and raises `ProtocolError`. The connection owner closes the stream and
 discards pending material.

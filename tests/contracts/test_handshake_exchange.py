@@ -17,7 +17,8 @@ from handshake.messages import encode
 
 
 @pytest.fixture
-def trust(fake_signatures, fake_kem):
+def trust(fake_signatures, fake_kem, tmp_path, monkeypatch):
+    monkeypatch.setattr("handshake.replay._DATABASE", tmp_path / "replay.sqlite3")
     store = Mock(spec=TrustStore)
     store.customer_public.side_effect = {"alice": fake_signatures.generate_key_pair()[0]}.__getitem__
     store.locker_public.side_effect = {"L1": fake_kem.generate_key_pair()[0]}.__getitem__
@@ -154,3 +155,44 @@ def test_customer_stops_on_failure(failure, fake_transport, trust, fake_kem, fak
     if failure == "bad secret":
         signer.sign.assert_not_called()
     assert stream.sendall.call_count == (1 if failure in {"bad secret", "signing failure"} else 2)
+
+
+def test_invalid_signature_does_not_burn_nonce(signed_frames, fake_transport, trust, fake_kem, fake_signatures):
+    hello, auth = signed_frames
+    args = (Role.LOCKER, fake_transport, None, "L1", b"S" * 1632, trust, fake_kem, fake_signatures)
+    fake_transport.sendall(encode(hello) + encode(replace(auth, signature=bytes(512))))
+    with pytest.raises(ProtocolError, match="signature rejected"):
+        exchange(*args)
+    fake_transport.sendall(encode(hello) + encode(auth))
+    assert exchange(*args).hello == hello
+
+
+def test_failed_exchange_keeps_reservation(signed_frames, fake_transport, trust, fake_kem, fake_signatures):
+    hello, auth = signed_frames
+    kem = Mock(wraps=fake_kem)
+    kem.decapsulate.side_effect = ValueError
+    args = (Role.LOCKER, fake_transport, None, "L1", b"S" * 1632, trust, kem, fake_signatures)
+    fake_transport.sendall(encode(hello) + encode(auth))
+    with pytest.raises(ProtocolError, match="exchange failed"):
+        exchange(*args)
+
+    # A fresh signature on a different ciphertext still uses the same (ID, Na).
+    ciphertext = b"D" * 768
+    key = trust.customer_public("alice")
+    signature = fake_signatures.sign(key, b"G29/customer/v1" + encode(hello) + ciphertext)
+    fake_transport.sendall(encode(hello) + encode(CustomerAuth(ciphertext, signature)))
+    with pytest.raises(ProtocolError, match="replayed"):
+        exchange(*args)
+    kem.decapsulate.assert_called_once()
+    assert not fake_transport.buffer
+
+
+def test_storage_failure_blocks_reply(signed_frames, fake_transport, trust, fake_kem, fake_signatures, tmp_path):
+    (tmp_path / "replay.sqlite3").write_bytes(b"invalid database")
+    hello, auth = signed_frames
+    fake_transport.sendall(encode(hello) + encode(auth))
+    kem = Mock(wraps=fake_kem)
+    with pytest.raises(ProtocolError, match="reservation failed"):
+        exchange(Role.LOCKER, fake_transport, None, "L1", b"S" * 1632, trust, kem, fake_signatures)
+    kem.decapsulate.assert_not_called()
+    assert not fake_transport.buffer

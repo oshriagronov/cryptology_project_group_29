@@ -27,8 +27,8 @@ stay local to the handshake. Dropping Python references cannot guarantee memory
 erasure. Construct the channel only after return. An early record where a
 handshake frame is expected terminates the exchange. On `ProtocolError`,
 discard the connection. The handshake closes sockets directly. The owner of
-a transport without `close()` must close its underlying stream. Persistent
-nonce reservation remains O-09.
+a transport without `close()` must close its underlying stream. A failed
+Finished leaves the [nonce reservation](handshake-replay.md) in place.
 
 ## Verification
 

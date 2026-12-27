@@ -13,7 +13,8 @@ import handshake
 
 
 @pytest.fixture
-def peers(fake_kem, fake_signatures):
+def peers(fake_kem, fake_signatures, tmp_path, monkeypatch):
+    monkeypatch.setattr("handshake.replay._DATABASE", tmp_path / "replay.sqlite3")
     trust = Mock(spec=TrustStore)
     trust.customer_public.return_value, customer_key = fake_signatures.generate_key_pair()
     trust.locker_public.return_value, locker_key = fake_kem.generate_key_pair()
@@ -122,3 +123,34 @@ def test_exchange_failure_closes_transport(peers, failure):
     assert error.value.__context__ is None
     stream.close.assert_called_once_with()
     stream.sendall.assert_not_called()
+
+
+def test_replay_of_confirmed_handshake_stops_before_nonce(peers, fake_transport, fake_kem):
+    client, server, frames = connect(peers)
+    assert client.result().confirmed and server.result().confirmed
+    fake_kem.decapsulate = Mock(wraps=fake_kem.decapsulate)
+    fake_transport.sendall(frames[Kind.HELLO] + frames[Kind.CUSTOMER_AUTH]
+                           + frames[Kind.CUSTOMER_FINISHED])
+    stream = Mock(wraps=fake_transport)
+    stream.close = Mock()
+    with pytest.raises(ProtocolError, match="^handshake failed$"):
+        peers(Role.LOCKER, stream)
+    fake_kem.decapsulate.assert_not_called()
+    stream.sendall.assert_not_called()
+    stream.close.assert_called_once_with()
+
+
+@pytest.mark.parametrize("kind", [Kind.HELLO, Kind.CUSTOMER_AUTH, Kind.LOCKER_NONCE])
+@pytest.mark.parametrize("change", [
+    pytest.param(lambda data: frame(Kind(data[1]), data[6:] + b"x"), id="trailing-byte"),
+    pytest.param(lambda data: frame(Kind.CUSTOMER_AUTH if data[1] == Kind.HELLO else Kind.HELLO,
+                                    data[6:]), id="wrong-step"),
+    pytest.param(lambda data: frame(Kind.RECORD, bytes(89)), id="unexpected-record"),
+])
+def test_invalid_exchange_frame_closes_both_peers(peers, kind, change):
+    client, server, frames = connect(peers, kind, change)
+    assert isinstance(client.exception(), ProtocolError)
+    assert isinstance(server.exception(), ProtocolError)
+    assert Kind.CUSTOMER_FINISHED not in frames
+    if kind != Kind.LOCKER_NONCE:
+        assert Kind.LOCKER_NONCE not in frames

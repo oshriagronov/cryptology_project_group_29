@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from contracts import Kem, ProtocolError, Role, Signatures, Transport, TrustStore
 
 from .messages import CustomerAuth, Hello, LockerNonce
+from .replay import reserve_nonce
 from .state import HandshakeState
 
 
@@ -58,7 +59,7 @@ def exchange(
             signed = state.customer_signed_bytes(auth.ciphertext)
             if not signatures.verify(public_key, signed, auth.signature):
                 raise ProtocolError("customer signature rejected")
-            # O-09 will reserve (customer_id, Na) here after verification.
+            reserve_nonce(hello.customer_id, hello.na)
             secret = kem.decapsulate(private_key, auth.ciphertext)
             _check_secret(secret)
             state.accept()
