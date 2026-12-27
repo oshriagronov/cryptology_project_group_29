@@ -11,3 +11,8 @@ Thumbs.db
 .env.*
 !.env.example
 /.secrets/
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/

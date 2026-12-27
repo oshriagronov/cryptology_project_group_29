@@ -29,9 +29,39 @@ The demonstration will cover a successful pickup and rejection of modified recor
 | Matan | Symmetric encryption and secure records |
 | Din | ML-KEM and pickup authorization |
 
-## Project status
+## Development setup
 
-The project is in shared setup. The team has yet to select the language, tooling, and build and test commands.
+Use CPython 3.12, venv, pip and pytest. Both CLI processes use the same source
+tree. Run commands from the repository root. For the current local environment
+with liboqs installed under `.venv/native`, run this command.
 
-- [Roadmap](roadmap.md) for milestones, assignments, and acceptance criteria.
-- [Contributor instructions](AGENTS.md) for module ownership, implementation rules, and verification expectations.
+```sh
+OQS_INSTALL_PATH="$PWD/.venv/native" .venv/bin/python -m pytest -q
+```
+
+For a fresh checkout, first build the pinned native
+library using [Din's installation steps](docs/algorithms/ml-kem-512.md#installing).
+Then run the following commands on macOS or Linux.
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pytest -q
+```
+
+With a different native installation directory, set `OQS_INSTALL_PATH` to that
+prefix before running pytest. For a quick shared check, append `tests/contracts`
+to the test command. Pytest adds `src/` to the import path. For local scripts
+use `PYTHONPATH=src .venv/bin/python path/to/script.py`.
+
+## Working together
+
+Use [one branch per task](roadmap.md#git-workflow-g-06) from the latest `main`.
+The task owner brings `origin/main` into the task branch, resolves conflicts,
+checks the diff and runs the full suite before merging directly into `main`.
+Pull requests are optional. Agree on shared changes with affected owners
+before editing the protocol, interfaces or fixtures.
+
+- [Protocol and module boundaries](docs/protocol.md)
+- [Stack verification and test evidence](docs/test-results/setup.md)
+- [Contributor instructions](AGENTS.md)
