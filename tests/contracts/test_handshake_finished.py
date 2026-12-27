@@ -10,13 +10,23 @@ import pytest
 
 from contracts import ConfirmedSession, Handshake, Kind, ProtocolError, Role, TrustStore, frame
 import handshake
+import signatures
 
 
 @pytest.fixture
 def peers(fake_kem, fake_signatures, tmp_path, monkeypatch):
+    return make_peers(fake_kem, fake_signatures, tmp_path, monkeypatch)
+
+
+@pytest.fixture
+def elgamal_peers(fake_kem, tmp_path, monkeypatch):
+    return make_peers(fake_kem, signatures, tmp_path, monkeypatch)
+
+
+def make_peers(fake_kem, signer, tmp_path, monkeypatch):
     monkeypatch.setattr("handshake.replay._DATABASE", tmp_path / "replay.sqlite3")
     trust = Mock(spec=TrustStore)
-    trust.customer_public.return_value, customer_key = fake_signatures.generate_key_pair()
+    trust.customer_public.return_value, customer_key = signer.generate_key_pair()
     trust.locker_public.return_value, locker_key = fake_kem.generate_key_pair()
     provider: Handshake = handshake
 
@@ -24,7 +34,7 @@ def peers(fake_kem, fake_signatures, tmp_path, monkeypatch):
         customer = role is Role.CUSTOMER
         return provider.establish_session(
             role, stream, "alice" if customer else None, "L1",
-            customer_key if customer else locker_key, trust, fake_kem, fake_signatures,
+            customer_key if customer else locker_key, trust, fake_kem, signer,
         )
 
     return run
@@ -138,6 +148,40 @@ def test_replay_of_confirmed_handshake_stops_before_nonce(peers, fake_transport,
     fake_kem.decapsulate.assert_not_called()
     stream.sendall.assert_not_called()
     stream.close.assert_called_once_with()
+
+
+@pytest.mark.parametrize("kind, change", [
+    pytest.param(Kind.HELLO, lambda data: data[:-1] + bytes([data[-1] ^ 1]), id="changed-Na"),
+    pytest.param(Kind.CUSTOMER_AUTH, lambda data: data[:6] + b"D" + data[7:], id="changed-C"),
+    pytest.param(Kind.CUSTOMER_AUTH, lambda data: frame(Kind.CUSTOMER_AUTH, data[6:-512]),
+                 id="missing-signature"),
+    pytest.param(Kind.CUSTOMER_AUTH, lambda data: data[:-512] + bytes(512), id="forged-signature"),
+])
+def test_invalid_customer_auth_stops_before_decapsulation(elgamal_peers, fake_kem, kind, change):
+    fake_kem.decapsulate = Mock(wraps=fake_kem.decapsulate)
+    client, server, frames = connect(elgamal_peers, kind, change)
+    assert isinstance(server.exception(), ProtocolError)
+    assert isinstance(client.exception(), ProtocolError)
+    fake_kem.decapsulate.assert_not_called()
+    assert list(frames) == [Kind.HELLO, Kind.CUSTOMER_AUTH]
+
+
+def test_old_customer_finished_fails_on_fresh_connection(elgamal_peers):
+    client, server, previous = connect(elgamal_peers)
+    customer, locker = client.result(), server.result()
+    assert customer.confirmed and locker.confirmed
+    assert customer.session_id == locker.session_id
+    assert customer.outbound == locker.inbound
+    assert customer.inbound == locker.outbound
+
+    client, server, current = connect(
+        elgamal_peers, Kind.CUSTOMER_FINISHED, lambda _: previous[Kind.CUSTOMER_FINISHED]
+    )
+    assert current[Kind.HELLO] != previous[Kind.HELLO]
+    assert current[Kind.CUSTOMER_FINISHED] != previous[Kind.CUSTOMER_FINISHED]
+    assert isinstance(server.exception(), ProtocolError)
+    assert isinstance(client.exception(), ProtocolError)
+    assert Kind.LOCKER_FINISHED not in current
 
 
 @pytest.mark.parametrize("kind", [Kind.HELLO, Kind.CUSTOMER_AUTH, Kind.LOCKER_NONCE])

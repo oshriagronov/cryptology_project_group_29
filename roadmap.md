@@ -126,7 +126,7 @@ Example task branch: `feature/o-03-elgamal`
 - [x] O-07: Implement HMAC Finished verification, key confirmation and failure handling. Reject application traffic before handshake completion. [Finished and test results](docs/algorithms/handshake-finished.md)
 - [x] O-08: Implement courier order signing and verification using separate courier signing keys and trusted public keys. Provide Din with canonical order fixtures and a test signature verifier. [Courier API, fixtures and test results](docs/algorithms/courier-orders.md)
 - [x] O-09: Implement handshake replay protection and reject malformed, reordered or unexpected handshake messages. [Persistent reservations and test results](docs/algorithms/handshake-replay.md)
-- [ ] O-10: Add independent unit and mock transport tests: valid signature, altered message, missing/forged signature, invalid state, replayed handshake, incorrect shared secret and invalid Finished.
+- [x] O-10: Add independent unit and mock transport tests: valid signature, altered message, missing/forged signature, invalid state, replayed handshake, incorrect shared secret and invalid Finished. [Test cases and results](docs/test-results/handshake.md)
 - [ ] O-11: Document API, algorithm theory, parameters, source, key sizes, handshake diagram, test instructions and results.
 
 **Independent development:** Use a fake KEM provider and mock transport; no need to wait for Din's KEM implementation or Matan's channel.
