@@ -5,6 +5,8 @@ import time
 from collections.abc import Callable
 from enum import Enum
 
+from contracts.wire import ProtocolError, encode_id
+
 from . import hotp, store
 from .store import PickupError, PickupOrder, PickupStore, State
 
@@ -23,6 +25,7 @@ class Result(Enum):
     UNKNOWN_ORDER = "unknown order"  # or it belongs to another customer or locker
     ALREADY_CONSUMED = "already consumed"
     LOCKED = "locked"
+    NOT_YET_VALID = "not yet valid"
     EXPIRED = "expired"
     WRONG_PIN = "wrong pin"
 
@@ -56,8 +59,10 @@ class PickupService:
         deliver it to the customer, and never put it in the order metadata.
         """
         for value in (order_id, customer_id, locker_id, parcel_id):
-            if not isinstance(value, str) or not value:
-                raise PickupError("IDs must be non-empty strings")
+            try:
+                encode_id(value)  # the courier must be able to sign this ID
+            except ProtocolError as error:
+                raise PickupError("IDs must be text of 1 to 255 UTF-8 bytes") from error
         if type(validity_seconds) is not int or validity_seconds <= 0:
             raise PickupError("validity must be a positive number of whole seconds")
         with self._store.transaction() as db:
@@ -91,7 +96,10 @@ class PickupService:
                 return Result.ALREADY_CONSUMED
             if order.state is State.LOCKED:
                 return Result.LOCKED
-            if self._clock() >= order.expires_at:
+            now = self._clock()
+            if now < order.issued_at:
+                return Result.NOT_YET_VALID
+            if now >= order.expires_at:
                 return Result.EXPIRED
             if hotp.verify(seed, order.counter, pin):
                 store.update(db, order_id, State.CONSUMED, order.failed_attempts)

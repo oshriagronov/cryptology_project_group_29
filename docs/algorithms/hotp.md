@@ -32,7 +32,7 @@ Import with `import pickup`. `src/` must be on the Python path: pytest does this
 **`PickupService(path, clock=..., max_attempts=5)`** opens the database file, creating it if needed. The folder must exist. `clock` is a function returning Unix seconds; the default is the system clock. A bad `max_attempts` raises `ValueError`.
 
 **`issue_pickup(order_id, customer_id, locker_id, parcel_id, seed, validity_seconds=86400)`** saves a new order and returns `(order, pin)`.
-- IDs are non-empty strings. `order_id` must be new.
+- IDs are text of 1 to 255 UTF-8 bytes, the limit of the signed order format. The limit counts bytes, not characters: a Hebrew letter takes two. `order_id` must be new.
 - Raises `PickupError` for a malformed ID or validity, or a duplicate order ID, and `HotpError` for a malformed seed. Nothing is saved in either case.
 
 **`validate_and_consume(order_id, customer_id, locker_id, pin, seed)`** checks a PIN, uses it up, and returns a `Result`. A malformed PIN counts as a wrong PIN. A malformed seed raises `HotpError` and costs no attempt.
@@ -43,6 +43,7 @@ Import with `import pickup`. `src/` must be on the Python path: pytest does this
 | `UNKNOWN_ORDER` | No such order, or it belongs to another customer or locker | none |
 | `ALREADY_CONSUMED` | The PIN was already used | none |
 | `LOCKED` | Too many wrong PINs, including the one that reached the limit | locked permanently |
+| `NOT_YET_VALID` | The current time is before `issued_at` | none |
 | `EXPIRED` | The current time is at or past `expires_at` | none |
 | `WRONG_PIN` | Wrong PIN, attempts remain | one failed attempt added |
 
@@ -102,7 +103,7 @@ The PIN and the handshake are independent. The HOTP seed must not be derived fro
 - A seed for each customer and locker pair. Never share one between pairs: both start at counter 0, so they would get the same PINs. This module does not store seeds.
 - The same seed when issuing and when validating. A wrong but well-formed seed looks like a wrong PIN and costs an attempt.
 - A database path that is kept between runs, for example in the gitignored `.secrets/` folder. Deleting the file restarts the counters, so old PINs would repeat: replace the seeds too.
-- A correct clock. Turning it back extends validity.
+- A correct clock. Turning it back extends validity, but never to before `issued_at`.
 
 **You must check first**
 - The session is confirmed (Finished verified) and the message is authentic and not a replay.
@@ -125,13 +126,13 @@ The PIN and the handshake are independent. The HOTP seed must not be derived fro
 
 ## Tests
 
-Run on 2026-12-24 with Python 3.11.14 on Linux:
+Full project suite, run on 2026-12-27 with Python 3.15.3 on Linux (not yet run on the required 3.12):
 
 ```
 .venv/bin/python -m pytest
 ```
 
-Result: 94 passed.
+Result: 293 passed, 74 of them pickup tests.
 
 | Tested | How |
 |---|---|
@@ -139,7 +140,8 @@ Result: 94 passed.
 | PIN format and bad input | leading zeros; malformed PINs, seeds and counters |
 | Issuing | ID binding, default and custom validity, separate counters, duplicate order, restart |
 | Secrets | PIN and seed absent from the database files, order and logs |
-| Expiry | accepted in the last second, rejected at the expiry time, with a fake clock |
+| ID length | each ID: 255 bytes accepted, 256 refused, counted in bytes with Hebrew text; invalid UTF-8 refused |
+| Validity window | rejected one second before the issue time without costing an attempt, accepted at the issue time and in the last second, rejected at the expiry time, with a fake clock |
 | Single use and lockout | reuse, reuse after restart, fourth and fifth wrong PIN |
 | Wrong customer, locker or order | rejected, and the order is unchanged |
 | Concurrency | 8 threads at once: exactly one `ACCEPTED`; wrong PINs are all counted |

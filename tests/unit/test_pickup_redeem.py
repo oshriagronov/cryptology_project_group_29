@@ -59,6 +59,36 @@ def test_consumed_pin_stays_consumed_after_restart(service, path, clock, pin):
     assert redeem(PickupService(path, clock), pin) is Result.ALREADY_CONSUMED
 
 
+def test_pin_is_rejected_before_the_issue_time(service, clock, pin):
+    clock.now = START - 1
+    assert redeem(service, pin) is Result.NOT_YET_VALID
+    assert service.get_order("order-1").state is State.UNUSED
+
+
+def test_pin_is_accepted_at_the_issue_time(service, clock, pin):
+    clock.now = START
+    assert redeem(service, pin) is Result.ACCEPTED
+
+
+def test_early_pin_still_works_once_the_order_starts(service, clock, pin):
+    clock.now = START - 1
+    redeem(service, pin)
+    clock.now = START
+    assert redeem(service, pin) is Result.ACCEPTED
+
+
+def test_wrong_pin_before_the_issue_time_costs_no_attempt(service, clock, pin):
+    clock.now = START - 1
+    assert redeem(service, WRONG_PIN) is Result.NOT_YET_VALID
+    assert service.get_order("order-1").failed_attempts == 0
+
+
+def test_consumed_order_reports_consumed_even_before_the_issue_time(service, clock, pin):
+    redeem(service, pin)
+    clock.now = START - 1
+    assert redeem(service, pin) is Result.ALREADY_CONSUMED
+
+
 def test_pin_is_accepted_in_its_last_second(service, clock, pin):
     clock.now = START + 59
     assert redeem(service, pin) is Result.ACCEPTED
