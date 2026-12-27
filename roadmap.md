@@ -1,4 +1,25 @@
-# Project Roadmap — Group 29: Smart Parcel Locker Pickup
+feature/m-03-noekeon-ofb
+feature/m-05-encrypt-then-mac
+feature/m-06-record-replay
+feature/m-08-secure-channel-testsfeature/m-03-noekeon-ofb
+feature/m-05-encrypt-then-mac
+feature/m-06-record-replay
+feature/m-08-secure-channel-testsfeature/m-03-noekeon-ofb
+feature/m-05-encrypt-then-mac
+feature/m-06-record-replay
+feature/m-08-secure-channel-testsfeature/m-03-noekeon-ofb
+feature/m-05-encrypt-then-mac
+feature/m-06-record-replay
+feature/m-08-secure-channel-testsfeature/m-03-noekeon-ofb
+feature/m-05-encrypt-then-mac
+feature/m-06-record-replay
+feature/m-08-secure-channel-testsfeature/m-03-noekeon-ofb
+feature/m-05-encrypt-then-mac
+feature/m-06-record-replay
+feature/m-08-secure-channel-testsfeature/m-03-noekeon-ofb
+feature/m-05-encrypt-then-mac
+feature/m-06-record-replay
+feature/m-08-secure-channel-tests# Project Roadmap — Group 29: Smart Parcel Locker Pickup
 
 **Course:** Data Security and Cryptology, 2027/1  
 **Team:** Oshri, Matan, Din  
@@ -137,16 +158,16 @@ Example task branch: `feature/o-03-elgamal`
 
 Example task branch: `feature/m-03-noekeon-ofb`
 
-- [ ] M-01: Study Noekeon and OFB mode; document the selected cipher variant, block/key/IV sizes and limitations.
-- [ ] M-02: Select a compatible library or reference implementation; record source/version/license and validate against known-answer vectors.
-- [ ] M-03: Implement Noekeon/OFB encryption and decryption, including arbitrary-length payloads.
-- [ ] M-04: Implement a unique IV policy for each encryption key and reject malformed input. Coordinate directional key sizes with Oshri.
-- [ ] M-05: Implement Encrypt-then-MAC using separate HMAC-SHA-256 keys. Authenticate metadata (session, direction, sequence, IV) and ciphertext. Verify tags with constant-time comparison before decrypting.
-- [ ] M-06: Implement authenticated record serialization and strict sequence/replay checks. Reject wrong session/direction and duplicate or malformed records; do not advance state on invalid records.
-- [ ] M-07: Implement seal/open using injected session keys, initially from shared test fixtures instead of a live handshake.
-- [ ] M-08: Add independent tests: published known-answer vectors, round trips, empty/partial/long messages, invalid key, modified ciphertext, IV, header or tag, malformed records, duplicate sequence numbers and unique IVs.
-- [ ] M-09: Provide example records and a test-only secure channel adapter for Din's independent application tests.
-- [ ] M-10: Document API, source, cryptographic parameters, why OFB needs separate integrity protection, test instructions and results.
+- [x] M-01: Study Noekeon and OFB mode; document the selected cipher variant, block/key/IV sizes and limitations.
+- [x] M-02: Select a compatible library or reference implementation; record source/version/license and validate against known-answer vectors.
+- [x] M-03: Implement Noekeon/OFB encryption and decryption, including arbitrary-length payloads.
+- [x] M-04: Implement a unique IV policy for each encryption key and reject malformed input. Coordinate directional key sizes with Oshri.
+- [x] M-05: Implement Encrypt-then-MAC using separate HMAC-SHA-256 keys. Authenticate metadata (session, direction, sequence, IV) and ciphertext. Verify tags with constant-time comparison before decrypting.
+- [x] M-06: Implement authenticated record serialization and strict sequence/replay checks. Reject wrong session/direction and duplicate or malformed records; do not advance state on invalid records.
+- [x] M-07: Implement seal/open using injected session keys, initially from shared test fixtures instead of a live handshake.
+- [x] M-08: Add independent tests: published known-answer vectors, round trips, empty/partial/long messages, invalid key, modified ciphertext, IV, header or tag, malformed records, duplicate sequence numbers and unique IVs.
+- [x] M-09: Provide example records and a test-only secure channel adapter for Din's independent application tests.
+- [x] M-10: Document API, source, cryptographic parameters, why OFB needs separate integrity protection, test instructions and results.
 
 **Independent development:** Use fixed test-only session keys and local records. No dependency on Oshri's handshake or Din's KEM.
 
