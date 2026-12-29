@@ -9,7 +9,7 @@ from enum import Enum
 
 
 class PickupError(Exception):
-    """An order cannot be issued: malformed field or duplicate order ID."""
+    """An order cannot be issued: malformed field, time out of range or duplicate order ID."""
 
 
 class State(Enum):

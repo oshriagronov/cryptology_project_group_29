@@ -63,5 +63,6 @@ Pull requests are optional. Agree on shared changes with affected owners
 before editing the protocol, interfaces or fixtures.
 
 - [Protocol and module boundaries](docs/protocol.md)
+- Module interfaces: [ML-KEM](docs/algorithms/ml-kem-512.md#module-api-srckem), [pickup and locker authorization](docs/algorithms/hotp.md#api)
 - [Stack verification and test evidence](docs/test-results/setup.md)
 - [Contributor instructions](AGENTS.md)

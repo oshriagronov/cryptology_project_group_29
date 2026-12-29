@@ -1,9 +1,11 @@
 """Independent wire examples from docs/protocol.md, including the headers."""
 
+from unittest.mock import Mock
+
 import pytest
 
-from contracts import Kind, ProtocolError
-from handshake import CustomerAuth, CustomerFinished, Hello, LockerFinished, LockerNonce
+from contracts import Kind, ProtocolError, Role
+from handshake import CustomerAuth, CustomerFinished, HandshakeState, Hello, LockerFinished, LockerNonce
 from handshake.messages import decode, encode
 
 
@@ -20,6 +22,15 @@ def test_exact_wire_bytes(message, wire):
     for invalid in (wire[6:-1], wire[6:] + b"!"):
         with pytest.raises(ProtocolError):
             decode(message.kind, invalid)
+
+
+def test_customer_signature_input_includes_hello_header_and_unframed_ciphertext():
+    state = HandshakeState(Role.CUSTOMER, Mock())
+    nonce = bytes(range(32))
+    state.send(Hello("alice", "L1", nonce))
+    hello = bytes.fromhex("010100000029") + b"\x05alice\x02L1" + nonce
+    ciphertext = bytes(range(256)) * 3
+    assert state.customer_signed_bytes(ciphertext) == b"G29/customer/v1" + hello + ciphertext
 
 
 def test_nonces_are_drawn_per_message(monkeypatch):

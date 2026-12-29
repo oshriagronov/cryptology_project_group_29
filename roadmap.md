@@ -142,13 +142,13 @@ Example task branch: `feature/o-03-elgamal`
 - [x] O-02: Select a suitable ElGamal signature implementation or documented educational implementation. Verify parameters, secure signing randomness, and supported key sizes. [Decision and checks](docs/algorithms/elgamal-selection.md)
 - [x] O-03: Implement key generation, signing and signature verification using the agreed adapter. [Implementation and test results](docs/algorithms/elgamal.md)
 - [x] O-04: Implement canonical handshake message serialization, fresh secure nonces (Na/Nb), transcript tracking and a strict handshake state machine. [Walkthrough and test results](docs/algorithms/handshake-state.md)
-- [ ] O-05: Implement the customer and locker handshake steps, calling the KEM interface through a mock ML-KEM provider initially. Locker verifies the customer signature before decapsulation.
-- [ ] O-06: Implement HKDF-SHA-256; derive separately labeled directional encryption, MAC and Finished keys. Test complementary key agreement between both peers.
-- [ ] O-07: Implement HMAC Finished verification, key confirmation and failure handling. Reject application traffic before handshake completion.
-- [ ] O-08: Implement courier order signing and verification using separate courier signing keys and trusted public keys. Provide Din with canonical order fixtures and a test signature verifier.
-- [ ] O-09: Implement handshake replay protection and reject malformed, reordered or unexpected handshake messages.
-- [ ] O-10: Add independent unit and mock transport tests: valid signature, altered message, missing/forged signature, invalid state, replayed handshake, incorrect shared secret and invalid Finished.
-- [ ] O-11: Document API, algorithm theory, parameters, source, key sizes, handshake diagram, test instructions and results.
+- [x] O-05: Implement the customer and locker handshake steps, calling the KEM interface through a mock ML-KEM provider initially. Locker verifies the customer signature before decapsulation. [Exchange and test results](docs/algorithms/handshake-exchange.md)
+- [x] O-06: Implement HKDF-SHA-256; derive separately labeled directional encryption, MAC and Finished keys. Test complementary key agreement between both peers. [Key schedule and test results](docs/algorithms/handshake-keys.md)
+- [x] O-07: Implement HMAC Finished verification, key confirmation and failure handling. Reject application traffic before handshake completion. [Finished and test results](docs/algorithms/handshake-finished.md)
+- [x] O-08: Implement courier order signing and verification using separate courier signing keys and trusted public keys. Provide Din with canonical order fixtures and a test signature verifier. [Courier API, fixtures and test results](docs/algorithms/courier-orders.md)
+- [x] O-09: Implement handshake replay protection and reject malformed, reordered or unexpected handshake messages. [Persistent reservations and test results](docs/algorithms/handshake-replay.md)
+- [x] O-10: Add independent unit and mock transport tests: valid signature, altered message, missing/forged signature, invalid state, replayed handshake, incorrect shared secret and invalid Finished. [Test cases and results](docs/test-results/handshake.md)
+- [x] O-11: Document API, algorithm theory, parameters, source, key sizes, handshake diagram, test instructions and results. [Handshake and signature guide](docs/algorithms/handshake.md)
 
 **Independent development:** Use a fake KEM provider and mock transport; no need to wait for Din's KEM implementation or Matan's channel.
 
@@ -181,12 +181,12 @@ Example task branch: `feature/d-08-locker-authorization`
 - [x] D-02: Select a library with actual ML-KEM-512 support (do not silently substitute a different legacy Kyber variant). Record version and parameter sizes.
 - [x] D-03: Implement generateKeyPair, encapsulate and decapsulate; define how the locker retains its private key and the phone pins its public key. Supply Oshri with interface fixtures.
 - [x] D-04: Test matching shared secrets, fresh encapsulations, incorrect keys and malformed/altered ciphertext. A changed ML-KEM ciphertext may yield a different secret rather than an error; Finished must detect mismatched keys during integration.
-- [ ] D-05: Study and implement or integrate HOTP as specified by RFC 4226 (counter-based HMAC-SHA-1, separate provisioned seed, PIN string retaining leading zeros). Validate against RFC test vectors.
-- [ ] D-06: Implement pickup issuance and persisted state: order identity, customer/locker binding, PIN reference/counter, expiry and unused/consumed state. Use an injectable clock for tests.
-- [ ] D-07: Implement time-limited, single-use PIN validation, failed-attempt limits and atomic consumption before opening. Ensure two concurrent requests cannot both succeed.
-- [ ] D-08: Implement simulated locker authorization: authenticated session, valid courier signature, authorized order, correct PIN, not expired and not consumed. Inject a fake signature verifier and channel during development.
-- [ ] D-09: Add independent tests: correct/wrong PIN, expiry, replay in same and new session, wrong customer/locker/order, missing/forged order signature, concurrent redemption and persistence of consumed status after restart.
-- [ ] D-10: Document ML-KEM and HOTP theory, API, source, key sizes, counter vs time-based expiry, state transitions, test instructions and results.
+- [x] D-05: Study and implement or integrate HOTP as specified by RFC 4226 (counter-based HMAC-SHA-1, separate provisioned seed, PIN string retaining leading zeros). Validate against RFC test vectors. [Notes](docs/algorithms/hotp.md#what-it-does)
+- [x] D-06: Implement pickup issuance and persisted state: order identity, customer/locker binding, PIN reference/counter, expiry and unused/consumed state. Use an injectable clock for tests. [API](docs/algorithms/hotp.md#pickup-service-locker-app)
+- [x] D-07: Implement time-limited, single-use PIN validation, failed-attempt limits and atomic consumption before opening. Ensure two concurrent requests cannot both succeed. [Order states](docs/algorithms/hotp.md#order-states)
+- [x] D-08: Implement simulated locker authorization: authenticated session, valid courier signature, authorized order, correct PIN, not expired and not consumed. Inject a fake signature verifier and channel during development. [Implementation and test results](docs/algorithms/hotp.md#locker-authorization-locker-app)
+- [x] D-09: Add independent tests: correct/wrong PIN, expiry, replay in same and new session, wrong customer/locker/order, missing/forged order signature, concurrent redemption and persistence of consumed status after restart. [Test results](docs/algorithms/hotp.md#tests)
+- [x] D-10: Document ML-KEM and HOTP theory, API, source, key sizes, counter vs time-based expiry, state transitions, test instructions and results. [ML-KEM](docs/algorithms/ml-kem-512.md), [HOTP and pickup](docs/algorithms/hotp.md)
 
 **Independent development:** Real KEM and HOTP can be tested directly. Use mocks for signature verification and the secure channel when testing pickup policy.
 

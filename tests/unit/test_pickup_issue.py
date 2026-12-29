@@ -5,6 +5,7 @@ import logging
 
 import pytest
 
+from contracts.wire import encode_id
 from pickup import HotpError, PickupError, PickupService, State, hotp
 
 SEED = b"12345678901234567890"  # RFC 4226 test seed
@@ -97,7 +98,34 @@ def test_malformed_id_is_refused(service, field, value):
         service.issue_pickup(**ids, seed=SEED)
 
 
-@pytest.mark.parametrize("validity", [0, -1, 1.5, True, None])
+@pytest.mark.parametrize("field", ["order_id", "customer_id", "locker_id", "parcel_id"])
+@pytest.mark.parametrize(
+    "value",
+    ["a" * 256, "\u05d0" * 128, "\ud800"],
+    ids=["256 ASCII bytes", "128 characters in 256 bytes", "not valid UTF-8"],
+)
+def test_id_that_cannot_be_signed_is_refused_and_saves_nothing(service, field, value):
+    ids = dict(order_id="o", customer_id="c", locker_id="l", parcel_id="p")
+    with pytest.raises(PickupError):
+        service.issue_pickup(**ids | {field: value}, seed=SEED)
+    assert service.get_order("o") is None
+    assert service.issue_pickup(**ids, seed=SEED)[0].counter == 0
+
+
+@pytest.mark.parametrize("field", ["order_id", "customer_id", "locker_id", "parcel_id"])
+@pytest.mark.parametrize(
+    "value",
+    ["a" * 255, "\u05d0" * 127 + "a"],
+    ids=["255 ASCII bytes", "128 characters in 255 bytes"],
+)
+def test_id_of_exactly_255_bytes_is_issued_and_can_be_encoded(service, field, value):
+    ids = dict(order_id="o", customer_id="c", locker_id="l", parcel_id="p") | {field: value}
+    order, _ = service.issue_pickup(**ids, seed=SEED)
+    assert service.get_order(ids["order_id"]) == order
+    assert encode_id(getattr(order, field)) == b"\xff" + value.encode()
+
+
+@pytest.mark.parametrize("validity", [0, -1, 1.5, True, None, 2**63, 2**64])
 def test_malformed_validity_is_refused(service, validity):
     with pytest.raises(PickupError):
         issue(service, validity_seconds=validity)
@@ -108,3 +136,17 @@ def test_bad_seed_saves_nothing(service):
         service.issue_pickup("order-1", "alice", "locker-1", "parcel-1", b"short")
     assert service.get_order("order-1") is None
     assert issue(service)[0].counter == 0
+
+
+@pytest.mark.parametrize("now", [NOW + 0.5, -1, None])
+def test_clock_that_gives_an_unsignable_time_is_refused_and_saves_nothing(path, now):
+    # The courier signs issued_at as an unsigned integer, so time.time itself is not a valid clock.
+    service = PickupService(path, clock=lambda: now)
+    with pytest.raises(PickupError):
+        issue(service)
+    assert service.get_order("order-1") is None
+
+
+def test_latest_expiry_that_can_be_stored_is_issued(service):
+    order, _ = issue(service, validity_seconds=2**63 - 1 - NOW)
+    assert service.get_order("order-1") == order

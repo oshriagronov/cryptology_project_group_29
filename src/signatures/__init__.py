@@ -62,9 +62,13 @@ def sign(private_key: bytes, message: bytes) -> bytes:
             return r.to_bytes(KEY_BYTES, "big") + s.to_bytes(KEY_BYTES, "big")
 
 
+def _valid_public_key(key: bytes) -> bool:
+    return isinstance(key, bytes) and len(key) == KEY_BYTES and 1 < int.from_bytes(key, "big") < P - 1
+
+
 def verify(public_key: bytes, message: bytes, signature: bytes) -> bool:
     """Reject malformed inputs before evaluating the verification equation."""
-    if not isinstance(public_key, bytes) or len(public_key) != KEY_BYTES:
+    if not _valid_public_key(public_key):
         return False
     if not isinstance(signature, bytes) or len(signature) != SIGNATURE_BYTES:
         return False
@@ -74,7 +78,7 @@ def verify(public_key: bytes, message: bytes, signature: bytes) -> bool:
     y = int.from_bytes(public_key, "big")
     r = int.from_bytes(signature[:KEY_BYTES], "big")
     s = int.from_bytes(signature[KEY_BYTES:], "big")
-    if not 1 < y < P - 1 or not 1 <= r < P or not 1 <= s < P - 1:
+    if not 1 <= r < P or not 1 <= s < P - 1:
         return False
 
     expected = pow(G, _digest(message), P)

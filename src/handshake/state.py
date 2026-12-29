@@ -29,6 +29,10 @@ class HandshakeState:
         self._failed = False
 
     @property
+    def role(self) -> Role:
+        return self._role
+
+    @property
     def complete(self) -> bool:
         """True only for the completed message sequence."""
         return len(self._frames) == len(_STEPS)
